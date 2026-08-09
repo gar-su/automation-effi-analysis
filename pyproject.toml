@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automation-effi-analysis"
+version = "0.1.0"
+description = "自动化效率分析项目"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    # 待后续按需添加，例如：
+    # "pandas",
+    # "numpy",
+    # "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

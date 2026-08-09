@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自动化效率分析报告</title>
+<style>
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--ink); }
+:root { --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
+  --b1:#2a78d6; --b2:#eb6834; --good:#0ca30c; --bad:#e34948; }
+[data-theme="dark"] { --page:#0d0d0d; --surface:#1a1a19; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
+  --b1:#3987e5; --b2:#d95926; --good:#0ca30c; --bad:#e66767; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 18px; }
+header.top { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 28px; }
+h1 { font-size: 26px; margin: 0 0 6px; font-weight: 650; }
+.sub { color: var(--ink2); margin: 0; font-size: 14px; }
+.tools { margin-top: 12px; }
+button.toggle { background: var(--surface); color: var(--ink2); border: 1px solid var(--axis); border-radius: 8px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+.hero { display: flex; align-items: baseline; gap: 14px; padding: 18px 0 6px; }
+.hero .num { font-size: 48px; font-weight: 650; line-height: 1; }
+.hero .cap { color: var(--ink2); font-size: 14px; }
+section.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin: 22px 0; }
+h2 { font-size: 19px; margin: 0 0 4px; font-weight: 650; }
+.sec-note { color: var(--ink2); font-size: 13px; margin: 0 0 16px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+.tile { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .l { color: var(--ink2); font-size: 12px; margin-bottom: 4px; }
+.tile .v { font-size: 20px; font-weight: 600; }
+.tile .d { font-size: 12px; margin-top: 2px; }
+.up { color: var(--good); } .down { color: var(--bad); } .mut { color: var(--muted); }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { display: block; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; font-size: 12px; color: var(--ink2); }
+.legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { cursor: pointer; user-select: none; color: var(--ink2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+th.l, td.l { text-align: left; }
+td { font-variant-numeric: tabular-nums; }
+.tbl-wrap { max-height: 460px; overflow: auto; border: 1px solid var(--grid); border-radius: 10px; }
+.search { width: 240px; padding: 7px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); margin-bottom: 10px; font-size: 13px; }
+.concl { line-height: 1.75; font-size: 14.5px; }
+.concl li { margin-bottom: 8px; }
+.cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 14px; }
+.cc-item { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--page); }
+.cc-item .cc-title { font-size: 15px; font-weight: 650; margin-bottom: 6px; }
+.cc-item .cc-title a { color: var(--ink); text-decoration: none; }
+.cc-item .cc-title a:hover { text-decoration: underline; }
+.cc-item .cc-desc { color: var(--ink2); font-size: 13px; line-height: 1.6; }
+.cc-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--b1); text-decoration: none; font-weight: 600; }
+.cc-link:hover { text-decoration: underline; }
+.cc-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--b1); color: var(--surface); font-size: 12px; font-weight: 700; margin-right: 8px; vertical-align: 1px; }
+.highlight { background: color-mix(in srgb, var(--b1) 10%, transparent); border-radius: 4px; padding: 1px 5px; }
+code { background: var(--surface); border: 1px solid var(--grid); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+.tooltip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); font-size: 12px; border-radius: 6px; padding: 7px 10px; opacity: 0; transition: opacity .08s; z-index: 99; line-height: 1.6; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>自动化效率分析报告</h1>
+  <p class="sub">自动化创建（linkCreateTypes=3） vs 批量（linkCreateTypes=2）· 2026 年 6–7 月 · 87 用户 · 7,358 条任务</p>
+  <div class="tools"><button class="toggle" id="themeBtn">切换深色/浅色</button></div>
+</header>
+
+<div class="hero"><div class="num">3.0% → 28.9%</div><div class="cap">自动化消耗占比，6 月首周 → 7 月最后一周</div></div>
+
+<section class="card" id="sec-conclusions">
+  <h2>核心结论</h2>
+  <p class="sec-note">点击每条结论可跳转到对应的具体分析。</p>
+  <div class="cc-grid">
+    <div class="cc-item">
+      <div class="cc-title"><span class="cc-num">1</span><a href="#sec-trend">自动化占比持续攀升</a></div>
+      <div class="cc-desc">自动化消耗占比 6 月首周 3.0% → 7 月最后一周 28.9%，周均消耗增长约 7.5 倍。</div>
+      <a class="cc-link" href="#sec-trend">查看逐周趋势 →</a>
+    </div>
+    <div class="cc-item">
+      <div class="cc-title"><span class="cc-num">2</span><a href="#sec-trend">自动化替代批量，而非扩大总量</a></div>
+      <div class="cc-desc">总量稳定在 500–670 万/周；69 个加自动化的用户中 64% 同时削减了批量。</div>
+      <a class="cc-link" href="#sec-trend">查看逐周趋势 →</a>
+    </div>
+    <div class="cc-item">
+      <div class="cc-title"><span class="cc-num">3</span><a href="#sec-compare">自动化效率更高</a></div>
+      <div class="cc-desc">7 月自动化充值 ROI 36.9%，高于批量的 31.9%，以约 1/3 的消耗取得更高回报。</div>
+      <a class="cc-link" href="#sec-compare">查看效率对比 →</a>
+    </div>
+    <div class="cc-item">
+      <div class="cc-title"><span class="cc-num">4</span><a href="#view1">占比水平不预示增长</a></div>
+      <div class="cc-desc">按自动化占比分档的 P(增长) 无显著差异（趋势检验 p=0.69）。</div>
+      <a class="cc-link" href="#view1">查看概率分析 · 视角一 →</a>
+    </div>
+    <div class="cc-item">
+      <div class="cc-title"><span class="cc-num">5</span><a href="#view2">加大自动化投入与增长强相关</a></div>
+      <div class="cc-desc">增加组 P(增长)=66.7% vs 减少组 11.1%，差异显著（p=0.0019，OR=15）。</div>
+      <a class="cc-link" href="#view2">查看概率分析 · 视角二 →</a>
+    </div>
+    <div class="cc-item">
+      <div class="cc-title"><span class="cc-num">6</span><a href="#sec-prob">因果方向需谨慎</a></div>
+      <div class="cc-desc">存在「效果好才加大投入」的反向可能，建议抓取 8 月数据验证滞后效应。</div>
+      <a class="cc-link" href="#sec-prob">查看概率分析 →</a>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="sec-compare">
+  <h2>1 · 自动化 vs 批量（2026-07 全用户）</h2>
+  <p class="sec-note">自动化以约 1/3 的消耗取得更高的充值 ROI，但规模远小于批量。</p>
+  <div class="stats">
+    <div class="tile"><div class="l">总消耗</div><div class="v">自动 700.9万</div><div class="d">批量 2106.6万 <span class="mut">· 1:3.0</span></div></div>
+    <div class="tile"><div class="l">充值 ROI（新用户充值/消耗）</div><div class="v up">36.9%</div><div class="d up">批量 31.9% · +5.0pp</div></div>
+    <div class="tile"><div class="l">新增用户</div><div class="v">132.6万</div><div class="d">批量 799.1万 <span class="mut">· 1:6.0</span></div></div>
+    <div class="tile"><div class="l">综合达标率</div><div class="v">95.5%</div><div class="d">批量 同量级</div></div>
+  </div>
+  <div id="chart-july" class="chart"></div>
+</section>
+
+<section class="card" id="sec-trend">
+  <h2>2 · 逐周消耗趋势（6–7 月）</h2>
+  <p class="sec-note">自动化从 19 万/周升至 145 万+/周（≈7.5×），批量同步收缩，总量稳定——自动化在替代而非扩大。</p>
+  <div class="legend"><span><span class="sw" style="background:var(--b1)"></span>自动化</span><span><span class="sw" style="background:var(--b2)"></span>批量</span></div>
+  <div id="chart-weekly" class="chart"></div>
+  <div id="chart-share" class="chart" style="margin-top:14px"></div>
+</section>
+
+<section class="card" id="sec-prob">
+  <h2>3 · 增长概率分析（6→7 月总消耗是否增长）</h2>
+  <p class="sec-note">视角一按「自动化占比水平」分档——无显著差异；视角二按「自动化消耗增减」分组——差异显著。</p>
+  <h3 id="view1" style="font-size:15px;margin:6px 0 12px">视角一 · P(增长) 按 7 月自动化占比</h3>
+  <div id="chart-pa" class="chart"></div>
+  <h3 id="view2" style="font-size:15px;margin:26px 0 12px">视角二 · P(增长) 按 6→7 月自动化消耗变化</h3>
+  <div id="chart-pb" class="chart"></div>
+  <p class="sec-note" style="margin-top:10px">
+    <span class="highlight">关键结论</span>：增加自动化的用户 <b>66.7%</b> 概率增长，减少自动化的仅 <b>11.1%</b>；两比例 z 检验 z=<span id="zval"></span>, p=<span id="pval"></span>（显著），增长胜算 <b id="orval"></b> 倍。即使其中 64% 的用户削减了批量，总消耗仍以 2/3 概率增长。
+  </p>
+</section>
+
+<section class="card" id="sec-users">
+  <h2>4 · 用户明细（87 人，按 7 月总消耗排序）</h2>
+  <p class="sec-note">点击列头排序，可用用户名搜索。</p>
+  <input class="search" id="search" type="text" placeholder="搜索用户名…">
+  <div class="tbl-wrap"><table id="users"></table></div>
+</section>
+
+</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const DATA = {"jun": {"automation": {"cost": 2059816.6999999995, "recharge": 747152.5299999998, "adcnt": 65403.0, "newUsers": 279593.0, "iaa": 113645.21000000005, "meet": 4206.810000000001, "users": 58, "roi": 36.27276786327638}, "batch": {"cost": 23474454.970000006, "recharge": 7668961.5200000005, "adcnt": 634603.0, "newUsers": 7818077.0, "iaa": 2536597.67, "meet": 7148.090000000001, "users": 83, "roi": 32.66939117351528}}, "jul": {"automation": {"cost": 7009132.569999999, "recharge": 2586554.4599999995, "adcnt": 342653.0, "newUsers": 1326007.0, "iaa": 417125.67000000004, "meet": 6932.560000000001, "users": 83, "roi": 36.90263287458407}, "batch": {"cost": 21065957.220000006, "recharge": 6709879.530000001, "adcnt": 598638.0, "newUsers": 7991020.0, "iaa": 2361291.210000001, "meet": 8059.7, "users": 85, "roi": 31.85176662007861}}, "weekly": [{"week": "2026-06-01", "auto": 192858.0, "batch": 6336758.0, "share": 3.0}, {"week": "2026-06-08", "auto": 232816.0, "batch": 5451695.0, "share": 4.1}, {"week": "2026-06-15", "auto": 544836.0, "batch": 5963914.0, "share": 8.4}, {"week": "2026-06-22", "auto": 788110.0, "batch": 4538391.0, "share": 14.8}, {"week": "2026-06-29", "auto": 1296983.0, "batch": 4554226.0, "share": 22.2}, {"week": "2026-07-06", "auto": 1418560.0, "batch": 4452407.0, "share": 24.2}, {"week": "2026-07-13", "auto": 1450489.0, "batch": 5308681.0, "share": 21.5}, {"week": "2026-07-20", "auto": 1695858.0, "batch": 4364294.0, "share": 28.0}, {"week": "2026-07-27", "auto": 1448439.0, "batch": 3570048.0, "share": 28.9}], "pa": [{"label": "0%", "n": 5, "k": 2, "p": 0.4, "lo": 0.1176182311592533, "hi": 0.769280067791163}, {"label": "0-10%", "n": 33, "k": 20, "p": 0.6060606060606061, "lo": 0.4368314280651038, "hi": 0.7531711776849179}, {"label": "10-30%", "n": 23, "k": 14, "p": 0.6086956521739131, "lo": 0.4078517960374599, "hi": 0.7784262201761787}, {"label": "30-50%", "n": 10, "k": 5, "p": 0.5, "lo": 0.23658959361548731, "hi": 0.7634104063845126}, {"label": "50%+", "n": 16, "k": 11, "p": 0.6875, "lo": 0.4440393186673406, "hi": 0.8583556494803894}], "pb": {"groups": [{"label": "自动化增加", "color": "blue", "n": 69, "k": 45, "p": 0.6521739130434783, "lo": 0.5344765769169533, "hi": 0.7538202205174798}, {"label": "持平", "color": "gray", "n": 9, "k": 6, "p": 0.6666666666666666, "lo": 0.35419734749908977, "hi": 0.879418401317257}, {"label": "自动化减少", "color": "red", "n": 9, "k": 1, "p": 0.1111111111111111, "lo": 0.019890371327130535, "hi": 0.4350062147680601}], "z": 3.1037510082738686, "p": 0.0019108406915826492, "or": 15.0}, "users": [{"userid": "1901501695418122241", "name": "知若", "jun": 1157558.83, "jul": 1529640.15, "junAuto": 70418.03, "julAuto": 239263.87, "junBatch": 1087140.8, "julBatch": 1290376.28, "share": 0.1564, "growth": 32.1, "d_auto": 168845.84, "d_batch": 203235.47999999998}, {"userid": "1897617391678226433", "name": "橘柚", "jun": 1154937.89, "jul": 1200198.78, "junAuto": 20518.37, "julAuto": 54473.61, "junBatch": 1134419.52, "julBatch": 1145725.17, "share": 0.0454, "growth": 3.9, "d_auto": 33955.240000000005, "d_batch": 11305.649999999907}, {"userid": "1954790943397060609", "name": "木新", "jun": 353950.05, "jul": 807599.35, "junAuto": 11599.98, "julAuto": 168573.31, "junBatch": 342350.07, "julBatch": 639026.04, "share": 0.2087, "growth": 128.2, "d_auto": 156973.33, "d_batch": 296675.97000000003}, {"userid": "1955154243685621761", "name": "白云", "jun": 208734.72, "jul": 751808.13, "junAuto": 53536.08, "julAuto": 382766.74, "junBatch": 155198.64, "julBatch": 369041.39, "share": 0.5091, "growth": 260.2, "d_auto": 329230.66, "d_batch": 213842.75}, {"userid": "1889922956961136642", "name": "泽旺", "jun": 686546.73, "jul": 746349.28, "junAuto": 173459.74, "julAuto": 358876.77, "junBatch": 513086.99, "julBatch": 387472.51, "share": 0.4808, "growth": 8.7, "d_auto": 185417.03000000003, "d_batch": -125614.47999999998}, {"userid": "1864604918956744705", "name": "扶摇", "jun": 649188.96, "jul": 705928.75, "junAuto": 11409.42, "julAuto": 143281.85, "junBatch": 637779.54, "julBatch": 562646.9, "share": 0.203, "growth": 8.7, "d_auto": 131872.43, "d_batch": -75132.64000000001}, {"userid": "1910220830181953538", "name": "森柠", "jun": 841520.32, "jul": 692948.71, "junAuto": 72292.68, "julAuto": 416245.91, "junBatch": 769227.64, "julBatch": 276702.8, "share": 0.6007, "growth": -17.7, "d_auto": 343953.23, "d_batch": -492524.84}, {"userid": "1940239189352849409", "name": "谬可", "jun": 438630.31, "jul": 625173.54, "junAuto": 284.39, "julAuto": 10771.99, "junBatch": 438345.92, "julBatch": 614401.55, "share": 0.0172, "growth": 42.5, "d_auto": 10487.6, "d_batch": 176055.63000000006}, {"userid": "1897617489523712002", "name": "黄条子", "jun": 718696.14, "jul": 583531.74, "junAuto": 2697.34, "julAuto": 13586.74, "junBatch": 715998.8, "julBatch": 569945.0, "share": 0.0233, "growth": -18.8, "d_auto": 10889.4, "d_batch": -146053.80000000005}, {"userid": "2052657299800981505", "name": "阿政", "jun": 176771.22, "jul": 475886.35, "junAuto": 25858.22, "julAuto": 25711.55, "junBatch": 150913.0, "julBatch": 450174.8, "share": 0.054, "growth": 169.2, "d_auto": -146.6700000000019, "d_batch": 299261.8}, {"userid": "1998232840570093570", "name": "永炎", "jun": 345048.76, "jul": 475766.48, "junAuto": 58896.19, "julAuto": 245265.15, "junBatch": 286152.57, "julBatch": 230501.33, "share": 0.5155, "growth": 37.9, "d_auto": 186368.96, "d_batch": -55651.24000000002}, {"userid": "1933009965153386498", "name": "米怡", "jun": 299997.96, "jul": 471646.72, "junAuto": 48857.33, "julAuto": 233261.75, "junBatch": 251140.63, "julBatch": 238384.97, "share": 0.4946, "growth": 57.2, "d_auto": 184404.41999999998, "d_batch": -12755.660000000003}, {"userid": "1894232081293996033", "name": "云笛", "jun": 474897.02, "jul": 469205.96, "junAuto": 37272.81, "julAuto": 154339.79, "junBatch": 437624.21, "julBatch": 314866.17, "share": 0.3289, "growth": -1.2, "d_auto": 117066.98000000001, "d_batch": -122758.04000000004}, {"userid": "2034521888834715650", "name": "天振", "jun": 607254.71, "jul": 450369.24, "junAuto": 47.65, "julAuto": 89064.85, "junBatch": 607207.06, "julBatch": 361304.39, "share": 0.1978, "growth": -25.8, "d_auto": 89017.20000000001, "d_batch": -245902.67000000004}, {"userid": "1953368451424002050", "name": "停汐", "jun": 782404.65, "jul": 446729.84, "junAuto": 33832.25, "julAuto": 129592.89, "junBatch": 748572.4, "julBatch": 317136.95, "share": 0.2901, "growth": -42.9, "d_auto": 95760.64, "d_batch": -431435.45}, {"userid": "2036000593545265153", "name": "二斤", "jun": 423512.64, "jul": 445468.46, "junAuto": 127074.17, "julAuto": 257535.55, "junBatch": 296438.47, "julBatch": 187932.91, "share": 0.5781, "growth": 5.2, "d_auto": 130461.37999999999, "d_batch": -108505.55999999997}, {"userid": "2013521141115482113", "name": "仲景", "jun": 348161.55, "jul": 445055.06, "junAuto": 0.0, "julAuto": 61015.73, "junBatch": 348161.55, "julBatch": 384039.33, "share": 0.1371, "growth": 27.8, "d_auto": 61015.73, "d_batch": 35877.78000000003}, {"userid": "1819278913506836482", "name": "止水", "jun": 217984.88, "jul": 430503.38, "junAuto": 134309.57, "julAuto": 429448.79, "junBatch": 83675.31, "julBatch": 1054.59, "share": 0.9976, "growth": 97.5, "d_auto": 295139.22, "d_batch": -82620.72}, {"userid": "1994303555122696194", "name": "雪汀", "jun": 282801.44, "jul": 423198.36, "junAuto": 0.0, "julAuto": 20066.01, "junBatch": 282801.44, "julBatch": 403132.35, "share": 0.0474, "growth": 49.6, "d_auto": 20066.01, "d_batch": 120330.90999999997}, {"userid": "1890291546799403010", "name": "蓝木", "jun": 533597.38, "jul": 421653.09, "junAuto": 18857.02, "julAuto": 176503.87, "junBatch": 514740.36, "julBatch": 245149.22, "share": 0.4186, "growth": -21.0, "d_auto": 157646.85, "d_batch": -269591.14}, {"userid": "1963125695568904193", "name": "回回", "jun": 196190.11, "jul": 418835.04, "junAuto": 30819.45, "julAuto": 37866.29, "junBatch": 165370.66, "julBatch": 380968.75, "share": 0.0904, "growth": 113.5, "d_auto": 7046.84, "d_batch": 215598.09}, {"userid": "2018537115225628674", "name": "锦程", "jun": 370071.75, "jul": 410584.32, "junAuto": 34986.95, "julAuto": 148107.73, "junBatch": 335084.8, "julBatch": 262476.59, "share": 0.3607, "growth": 10.9, "d_auto": 113120.78000000001, "d_batch": -72608.20999999996}, {"userid": "2059929843257126914", "name": "浅梅", "jun": 348484.16, "jul": 407729.08, "junAuto": 0.0, "julAuto": 108517.78, "junBatch": 348484.16, "julBatch": 299211.3, "share": 0.2662, "growth": 17.0, "d_auto": 108517.78, "d_batch": -49272.859999999986}, {"userid": "1954790749496844289", "name": "五见", "jun": 364418.62, "jul": 393159.22, "junAuto": 7120.98, "julAuto": 82570.36, "junBatch": 357297.64, "julBatch": 310588.86, "share": 0.21, "growth": 7.9, "d_auto": 75449.38, "d_batch": -46708.78000000003}, {"userid": "1958022446508077058", "name": "谚立", "jun": 396115.76, "jul": 385263.65, "junAuto": 110.28, "julAuto": 9788.95, "junBatch": 396005.48, "julBatch": 375474.7, "share": 0.0254, "growth": -2.7, "d_auto": 9678.67, "d_batch": -20530.77999999997}, {"userid": "1891754413543022593", "name": "寻常", "jun": 273115.92, "jul": 384752.67, "junAuto": 4013.29, "julAuto": 236884.69, "junBatch": 269102.63, "julBatch": 147867.98, "share": 0.6157, "growth": 40.9, "d_auto": 232871.4, "d_batch": -121234.65}, {"userid": "1955154364168740865", "name": "折子", "jun": 244788.48, "jul": 369898.68, "junAuto": 25407.88, "julAuto": 30807.53, "junBatch": 219380.6, "julBatch": 339091.15, "share": 0.0833, "growth": 51.1, "d_auto": 5399.649999999998, "d_batch": 119710.55000000002}, {"userid": "1992058492489502721", "name": "青兰", "jun": 349459.66, "jul": 369567.59, "junAuto": 0.0, "julAuto": 11300.25, "junBatch": 349459.66, "julBatch": 358267.34, "share": 0.0306, "growth": 5.8, "d_auto": 11300.25, "d_batch": 8807.680000000051}, {"userid": "2017893578100383745", "name": "水易", "jun": 317004.82, "jul": 367005.85, "junAuto": 510.71, "julAuto": 3032.72, "junBatch": 316494.11, "julBatch": 363973.13, "share": 0.0083, "growth": 15.8, "d_auto": 2522.0099999999998, "d_batch": 47479.02000000002}, {"userid": "2035980959538479105", "name": "豆本豆", "jun": 263522.02, "jul": 366378.5, "junAuto": 48870.1, "julAuto": 75976.23, "junBatch": 214651.92, "julBatch": 290402.27, "share": 0.2074, "growth": 39.0, "d_auto": 27106.129999999997, "d_batch": 75750.35}, {"userid": "2069330425759268865", "name": "锦初", "jun": 37512.31, "jul": 359682.89, "junAuto": 5224.67, "julAuto": 102199.48, "junBatch": 32287.64, "julBatch": 257483.41, "share": 0.2841, "growth": 858.8, "d_auto": 96974.81, "d_batch": 225195.77000000002}, {"userid": "2028309467178729474", "name": "淳安", "jun": 319234.81, "jul": 359084.27, "junAuto": 0.0, "julAuto": 95.14, "junBatch": 319234.81, "julBatch": 358989.13, "share": 0.0003, "growth": 12.5, "d_auto": 95.14, "d_batch": 39754.32000000001}, {"userid": "2030879996855189505", "name": "念喜", "jun": 332954.73, "jul": 357617.17, "junAuto": 8757.29, "julAuto": 96658.59, "junBatch": 324197.44, "julBatch": 260958.58, "share": 0.2703, "growth": 7.4, "d_auto": 87901.29999999999, "d_batch": -63238.860000000015}, {"userid": "1887420173657464834", "name": "九霄", "jun": 371704.34, "jul": 356906.91, "junAuto": 3421.5, "julAuto": 192259.33, "junBatch": 368282.84, "julBatch": 164647.58, "share": 0.5387, "growth": -4.0, "d_auto": 188837.83, "d_batch": -203635.26000000004}, {"userid": "1828676241520963586", "name": "方海", "jun": 215706.36, "jul": 351409.65, "junAuto": 23118.02, "julAuto": 206732.62, "junBatch": 192588.34, "julBatch": 144677.03, "share": 0.5883, "growth": 62.9, "d_auto": 183614.6, "d_batch": -47911.31}, {"userid": "2075496002046443522", "name": "加奈", "jun": 0.0, "jul": 338955.65, "junAuto": 0.0, "julAuto": 6894.76, "junBatch": 0.0, "julBatch": 332060.89, "share": 0.0203, "growth": null, "d_auto": 6894.76, "d_batch": 332060.89}, {"userid": "2054404747484856321", "name": "圣诞", "jun": 273252.31, "jul": 337452.89, "junAuto": 30001.46, "julAuto": 40757.99, "junBatch": 243250.85, "julBatch": 296694.9, "share": 0.1208, "growth": 23.5, "d_auto": 10756.529999999999, "d_batch": 53444.05000000002}, {"userid": "1891376697299668993", "name": "广陵", "jun": 223065.57, "jul": 334541.57, "junAuto": 967.51, "julAuto": 60038.65, "junBatch": 222098.06, "julBatch": 274502.92, "share": 0.1795, "growth": 50.0, "d_auto": 59071.14, "d_batch": 52404.859999999986}, {"userid": "1828326704411422722", "name": "雷恩", "jun": 383759.4, "jul": 333685.23, "junAuto": 351842.69, "julAuto": 321201.31, "junBatch": 31916.71, "julBatch": 12483.92, "share": 0.9626, "growth": -13.0, "d_auto": -30641.380000000005, "d_batch": -19432.79}, {"userid": "2032022102650912769", "name": "松塔", "jun": 493184.82, "jul": 326796.04, "junAuto": 0.0, "julAuto": 6642.29, "junBatch": 493184.82, "julBatch": 320153.75, "share": 0.0203, "growth": -33.7, "d_auto": 6642.29, "d_batch": -173031.07}, {"userid": "2035980081465131009", "name": "喜多", "jun": 283104.74, "jul": 321060.49, "junAuto": 0.0, "julAuto": 1799.46, "junBatch": 283104.74, "julBatch": 319261.03, "share": 0.0056, "growth": 13.4, "d_auto": 1799.46, "d_batch": 36156.29000000004}, {"userid": "1939591643716505601", "name": "咪莫", "jun": 266948.35, "jul": 312212.69, "junAuto": 0.0, "julAuto": 14401.37, "junBatch": 266948.35, "julBatch": 297811.32, "share": 0.0461, "growth": 17.0, "d_auto": 14401.37, "d_batch": 30862.97000000003}, {"userid": "2026573091343499266", "name": "远雷", "jun": 282939.2, "jul": 309898.87, "junAuto": 0.0, "julAuto": 28593.71, "junBatch": 282939.2, "julBatch": 281305.16, "share": 0.0923, "growth": 9.5, "d_auto": 28593.71, "d_batch": -1634.0400000000373}, {"userid": "2007292916734824450", "name": "灵幻", "jun": 366332.55, "jul": 306915.13, "junAuto": 6235.61, "julAuto": 3606.89, "junBatch": 360096.94, "julBatch": 303308.24, "share": 0.0118, "growth": -16.2, "d_auto": -2628.72, "d_batch": -56788.70000000001}, {"userid": "2021422139728789506", "name": "泽安", "jun": 230700.61, "jul": 300030.16, "junAuto": 4426.16, "julAuto": 167036.7, "junBatch": 226274.45, "julBatch": 132993.46, "share": 0.5567, "growth": 30.1, "d_auto": 162610.54, "d_batch": -93280.99000000002}, {"userid": "1918952070180814849", "name": "六桉", "jun": 253142.56, "jul": 298824.65, "junAuto": 1805.15, "julAuto": 2377.55, "junBatch": 251337.41, "julBatch": 296447.1, "share": 0.008, "growth": 18.0, "d_auto": 572.4000000000001, "d_batch": 45109.68999999997}, {"userid": "2029084847040888834", "name": "灵月", "jun": 237873.8, "jul": 291830.0, "junAuto": 46483.3, "julAuto": 112336.35, "junBatch": 191390.5, "julBatch": 179493.65, "share": 0.3849, "growth": 22.7, "d_auto": 65853.05, "d_batch": -11896.850000000006}, {"userid": "2033834933172043778", "name": "柏宇", "jun": 301056.92, "jul": 288993.56, "junAuto": 15677.71, "julAuto": 83299.08, "junBatch": 285379.21, "julBatch": 205694.48, "share": 0.2882, "growth": -4.0, "d_auto": 67621.37, "d_batch": -79684.73000000001}, {"userid": "2017132085115572225", "name": "晴柔", "jun": 178859.39, "jul": 284313.92, "junAuto": 42391.68, "julAuto": 32296.3, "junBatch": 136467.71, "julBatch": 252017.62, "share": 0.1136, "growth": 59.0, "d_auto": -10095.380000000001, "d_batch": 115549.91}, {"userid": "1885615607446134786", "name": "穗禾", "jun": 203551.16, "jul": 259220.71, "junAuto": 13065.65, "julAuto": 108250.41, "junBatch": 190485.51, "julBatch": 150970.3, "share": 0.4176, "growth": 27.3, "d_auto": 95184.76000000001, "d_batch": -39515.21000000002}, {"userid": "1909507223879872513", "name": "乐初", "jun": 369590.26, "jul": 254822.51, "junAuto": 4010.94, "julAuto": 48147.43, "junBatch": 365579.32, "julBatch": 206675.08, "share": 0.1889, "growth": -31.1, "d_auto": 44136.49, "d_batch": -158904.24000000002}, {"userid": "1894234072095350785", "name": "坠零", "jun": 369218.86, "jul": 253067.75, "junAuto": 82884.39, "julAuto": 98692.85, "junBatch": 286334.47, "julBatch": 154374.9, "share": 0.39, "growth": -31.5, "d_auto": 15808.460000000006, "d_batch": -131959.56999999998}, {"userid": "1998343884050460674", "name": "乐天", "jun": 221393.74, "jul": 250613.85, "junAuto": 1087.01, "julAuto": 3881.14, "junBatch": 220306.73, "julBatch": 246732.71, "share": 0.0155, "growth": 13.2, "d_auto": 2794.13, "d_batch": 26425.97999999998}, {"userid": "1947915823044177921", "name": "比利恩", "jun": 300859.89, "jul": 249967.09, "junAuto": 0.0, "julAuto": 35470.59, "junBatch": 300859.89, "julBatch": 214496.5, "share": 0.1419, "growth": -16.9, "d_auto": 35470.59, "d_batch": -86363.39000000001}, {"userid": "1926887381073371137", "name": "黑泽", "jun": 309394.37, "jul": 246459.83, "junAuto": 0.0, "julAuto": 97299.26, "junBatch": 309394.37, "julBatch": 149160.57, "share": 0.3948, "growth": -20.3, "d_auto": 97299.26, "d_batch": -160233.8}, {"userid": "1892833041707651074", "name": "乐菱", "jun": 231293.09, "jul": 237982.17, "junAuto": 0.0, "julAuto": 6598.05, "junBatch": 231293.09, "julBatch": 231384.12, "share": 0.0277, "growth": 2.9, "d_auto": 6598.05, "d_batch": 91.02999999999884}, {"userid": "1921832022154067969", "name": "吉祥", "jun": 213202.02, "jul": 225838.22, "junAuto": 0.0, "julAuto": 7295.53, "junBatch": 213202.02, "julBatch": 218542.69, "share": 0.0323, "growth": 5.9, "d_auto": 7295.53, "d_batch": 5340.670000000013}, {"userid": "2034545408444727298", "name": "阿果", "jun": 301952.1, "jul": 222932.68, "junAuto": 0.0, "julAuto": 20381.39, "junBatch": 301952.1, "julBatch": 202551.29, "share": 0.0914, "growth": -26.2, "d_auto": 20381.39, "d_batch": -99400.80999999997}, {"userid": "1955471029618135041", "name": "白枭", "jun": 118431.62, "jul": 221628.49, "junAuto": 223.93, "julAuto": 7633.39, "junBatch": 118207.69, "julBatch": 213995.1, "share": 0.0344, "growth": 87.1, "d_auto": 7409.46, "d_batch": 95787.41}, {"userid": "1947914141514784769", "name": "姜早", "jun": 305116.68, "jul": 221516.15, "junAuto": 0.0, "julAuto": 45613.85, "junBatch": 305116.68, "julBatch": 175902.3, "share": 0.2059, "growth": -27.4, "d_auto": 45613.85, "d_batch": -129214.38}, {"userid": "1936276598917734402", "name": "竹清", "jun": 263314.55, "jul": 220625.3, "junAuto": 0.0, "julAuto": 6731.95, "junBatch": 263314.55, "julBatch": 213893.35, "share": 0.0305, "growth": -16.2, "d_auto": 6731.95, "d_batch": -49421.19999999998}, {"userid": "2071900300966187009", "name": "源麦", "jun": 171.45, "jul": 207155.97, "junAuto": 0.0, "julAuto": 11445.83, "junBatch": 171.45, "julBatch": 195710.14, "share": 0.0553, "growth": 120725.9, "d_auto": 11445.83, "d_batch": 195538.69}, {"userid": "1897617559341334530", "name": "小邝", "jun": 39357.14, "jul": 201245.58, "junAuto": 33195.52, "julAuto": 200758.13, "junBatch": 6161.62, "julBatch": 487.45, "share": 0.9976, "growth": 411.3, "d_auto": 167562.61000000002, "d_batch": -5674.17}, {"userid": "1904069286723948545", "name": "有量韩", "jun": 186346.35, "jul": 193647.64, "junAuto": 0.0, "julAuto": 871.59, "junBatch": 186346.35, "julBatch": 192776.05, "share": 0.0045, "growth": 3.9, "d_auto": 871.59, "d_batch": 6429.6999999999825}, {"userid": "2001144978900611074", "name": "声浪", "jun": 215928.17, "jul": 157608.73, "junAuto": 0.0, "julAuto": 22617.88, "junBatch": 215928.17, "julBatch": 134990.85, "share": 0.1435, "growth": -27.0, "d_auto": 22617.88, "d_batch": -80937.32}, {"userid": "2028309938337480706", "name": "新西亚", "jun": 144410.23, "jul": 156297.98, "junAuto": 1487.13, "julAuto": 25000.75, "junBatch": 142923.1, "julBatch": 131297.23, "share": 0.16, "growth": 8.2, "d_auto": 23513.62, "d_batch": -11625.869999999995}, {"userid": "1963133963712299009", "name": "晗汐", "jun": 164689.91, "jul": 146266.24, "junAuto": 0.0, "julAuto": 8211.24, "junBatch": 164689.91, "julBatch": 138055.0, "share": 0.0561, "growth": -11.2, "d_auto": 8211.24, "d_batch": -26634.910000000003}, {"userid": "2075074407099920385", "name": "雪夕", "jun": 0.0, "jul": 144715.08, "junAuto": 0.0, "julAuto": 0.0, "junBatch": 0.0, "julBatch": 144715.08, "share": 0.0, "growth": null, "d_auto": 0.0, "d_batch": 144715.08}, {"userid": "2052279145433399297", "name": "沐曲", "jun": 89105.29, "jul": 132714.76, "junAuto": 0.0, "julAuto": 0.0, "junBatch": 89105.29, "julBatch": 132714.76, "share": 0.0, "growth": 48.9, "d_auto": 0.0, "d_batch": 43609.470000000016}, {"userid": "2041809265827512321", "name": "克里斯", "jun": 143610.58, "jul": 128090.35, "junAuto": 0.0, "julAuto": 10855.88, "junBatch": 143610.58, "julBatch": 117234.47, "share": 0.0848, "growth": -10.8, "d_auto": 10855.88, "d_batch": -26376.109999999986}, {"userid": "2026957694228758529", "name": "蔓果", "jun": 197966.67, "jul": 114283.58, "junAuto": 0.0, "julAuto": 6400.03, "junBatch": 197966.67, "julBatch": 107883.55, "share": 0.056, "growth": -42.3, "d_auto": 6400.03, "d_batch": -90083.12000000001}, {"userid": "1895060885840003074", "name": "铁蛋", "jun": 134289.57, "jul": 113578.63, "junAuto": 93151.16, "julAuto": 112953.93, "junBatch": 41138.41, "julBatch": 624.7, "share": 0.9945, "growth": -15.4, "d_auto": 19802.76999999999, "d_batch": -40513.71000000001}, {"userid": "1909852432216027137", "name": "桐夏", "jun": 369921.39, "jul": 110521.73, "junAuto": 2209.87, "julAuto": 14574.5, "junBatch": 367711.52, "julBatch": 95947.23, "share": 0.1319, "growth": -70.1, "d_auto": 12364.630000000001, "d_batch": -271764.29000000004}, {"userid": "2062382679434330113", "name": "三阳", "jun": 9805.42, "jul": 106979.1, "junAuto": 0.0, "julAuto": 0.14, "junBatch": 9805.42, "julBatch": 106978.96, "share": 0.0, "growth": 991.0, "d_auto": 0.14, "d_batch": 97173.54000000001}, {"userid": "1838212840317071362", "name": "银狐", "jun": 4730.14, "jul": 103321.13, "junAuto": 1.85, "julAuto": 3504.27, "junBatch": 4728.29, "julBatch": 99816.86, "share": 0.0339, "growth": 2084.3, "d_auto": 3502.42, "d_batch": 95088.57}, {"userid": "1848971961734234113", "name": "克劳德", "jun": 97469.52, "jul": 98500.16, "junAuto": 0.0, "julAuto": 71046.95, "junBatch": 97469.52, "julBatch": 27453.21, "share": 0.7213, "growth": 1.1, "d_auto": 71046.95, "d_batch": -70016.31}, {"userid": "1864550967070744577", "name": "水獭", "jun": 61991.81, "jul": 94439.94, "junAuto": 60213.19, "julAuto": 94186.35, "junBatch": 1778.62, "julBatch": 253.59, "share": 0.9973, "growth": 52.3, "d_auto": 33973.16, "d_batch": -1525.03}, {"userid": "1950512895918968833", "name": "无虑", "jun": 557807.02, "jul": 93804.4, "junAuto": 49199.01, "julAuto": 28658.02, "junBatch": 508608.01, "julBatch": 65146.38, "share": 0.3055, "growth": -83.2, "d_auto": -20540.99, "d_batch": -443461.63}, {"userid": "2064593880063578114", "name": "大闸蟹", "jun": 56030.99, "jul": 79607.99, "junAuto": 0.0, "julAuto": 10897.78, "junBatch": 56030.99, "julBatch": 68710.21, "share": 0.1369, "growth": 42.1, "d_auto": 10897.78, "d_batch": 12679.220000000008}, {"userid": "1952316314986016770", "name": "万米", "jun": 361116.93, "jul": 64090.1, "junAuto": 33489.26, "julAuto": 4858.46, "junBatch": 327627.67, "julBatch": 59231.64, "share": 0.0758, "growth": -82.3, "d_auto": -28630.800000000003, "d_batch": -268396.02999999997}, {"userid": "1897617029940477954", "name": "小黑", "jun": 28032.87, "jul": 40251.09, "junAuto": 23571.86, "julAuto": 38743.05, "junBatch": 4461.01, "julBatch": 1508.04, "share": 0.9625, "growth": 43.6, "d_auto": 15171.190000000002, "d_batch": -2952.9700000000003}, {"userid": "2006947396304703489", "name": "子期", "jun": 52574.65, "jul": 25959.35, "junAuto": 47842.73, "julAuto": 21445.69, "junBatch": 4731.92, "julBatch": 4513.66, "share": 0.8261, "growth": -50.6, "d_auto": -26397.040000000005, "d_batch": -218.26000000000022}, {"userid": "2065377700799655938", "name": "空屋", "jun": 29439.99, "jul": 22017.34, "junAuto": 10338.88, "julAuto": 798.0, "junBatch": 19101.11, "julBatch": 21219.34, "share": 0.0362, "growth": -25.2, "d_auto": -9540.88, "d_batch": 2118.2299999999996}, {"userid": "1911618387802193922", "name": "瑾颜", "jun": 262757.96, "jul": 20199.6, "junAuto": 1578.64, "julAuto": 166.41, "junBatch": 261179.32, "julBatch": 20033.19, "share": 0.0082, "growth": -92.3, "d_auto": -1412.23, "d_batch": -241146.13}, {"userid": "1960905097288019970", "name": "听淮", "jun": 242699.04, "jul": 13070.86, "junAuto": 8852.04, "julAuto": 1415.03, "junBatch": 233847.0, "julBatch": 11655.83, "share": 0.1083, "growth": -94.6, "d_auto": -7437.010000000001, "d_batch": -222191.17}, {"userid": "1864526469994962945", "name": "阿囧", "jun": 0.01, "jul": 0.0, "junAuto": 0.01, "julAuto": 0.0, "junBatch": 0.0, "julBatch": 0.0, "share": 0.0, "growth": -100.0, "d_auto": -0.01, "d_batch": 0.0}, {"userid": "2030896251477688321", "name": "咖灰", "jun": 0.0, "jul": 0.0, "junAuto": 0.0, "julAuto": 0.0, "junBatch": 0.0, "julBatch": 0.0, "share": 0.0, "growth": 0.0, "d_auto": 0.0, "d_batch": 0.0}]};
+const $ = (id) => document.getElementById(id);
+const tip = $('tip');
+const NS = 'http://www.w3.org/2000/svg';
+function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+
+/* ---------- SVG 基础 ---------- */
+function el(name, attrs, parent){
+  const e = document.createElementNS(NS, name);
+  for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+/* ---------- 折线图（多序列 / 单序列），带悬停十字线与提示 ---------- */
+function lineChart(id, series, opts){
+  const c = $(id); if(!c) return;
+  const W = opts.width || 920, H = opts.height || 300,
+        m = {l:64, r:70, t:14, b:36};
+  const svg = el('svg', {viewBox:'0 0 '+W+' '+H, width:'100%'}, c);
+  const n = series[0].values.length;
+  const x = (i) => m.l + (W-m.l-m.r) * (n===1?0.5:i/(n-1));
+  const maxV = Math.max(...series.flatMap(s=>s.values)) * 1.12 || 1;
+  const y = (v) => m.t + (H-m.t-m.b) * (1 - v/maxV);
+  // 网格线 + y 刻度
+  const ticks = niceTicks(maxV, 5);
+  for(const t of ticks){
+    el('line', {x1:m.l, y1:y(t), x2:W-m.r, y2:y(t), stroke:'var(--grid)', 'stroke-width':1}, svg);
+    const tx = el('text', {x:m.l-8, y:y(t)+4, 'text-anchor':'end', 'font-size':11, fill:'var(--muted)'}, svg);
+    tx.textContent = t>=1000 ? (t/1000)+'万' : fmt(t);
+  }
+  // x 刻度（每点）
+  for(let i=0;i<n;i++){
+    const tx = el('text', {x:x(i), y:H-12, 'text-anchor':'middle', 'font-size':11, fill:'var(--muted)'}, svg);
+    tx.textContent = series[0].labels[i].slice(5);
+  }
+  // 折线
+  const hover = el('line', {x1:0, y1:m.t, x2:0, y2:H-m.b, stroke:'var(--axis)', 'stroke-width':1, opacity:0}, svg);
+  series.forEach(s=>{
+    const pts = s.values.map((v,i)=>[x(i),y(v)]);
+    let d = 'M'+pts.map(p=>p[0]+','+p[1]).join(' L');
+    el('path', {d, fill:'none', stroke:'var(--'+(s.var||'b1')+')', 'stroke-width':2, 'stroke-linecap':'round','stroke-linejoin':'round'}, svg);
+    pts.forEach((p,i)=>{
+      const dot = el('circle', {cx:p[0], cy:p[1], r:4, fill:'var(--'+(s.var||'b1')+')', stroke:'var(--surface)', 'stroke-width':2}, svg);
+      dot.dataset.i = i; dot.dataset.s = s.name;
+    });
+  });
+  // 最后点直标
+  series.forEach(s=>{
+    const i=n-1, v=s.values[i];
+    const tx = el('text', {x:x(i)+8, y:y(v)+4, 'font-size':12, fill:'var(--ink2)', 'font-weight':600}, svg);
+    tx.textContent = s.name+' '+fmt(v);
+  });
+  // 悬停
+  const rect = el('rect', {x:m.l, y:m.t, width:W-m.l-m.r, height:H-m.t-m.b, fill:'transparent'}, svg);
+  rect.addEventListener('mousemove', (ev)=>{
+    const r = svg.getBoundingClientRect();
+    const px = (ev.clientX-r.left) * (W/r.width);
+    let best=0, bd=1e9;
+    for(let i=0;i<n;i++){ const dd=Math.abs(x(i)-px); if(dd<bd){bd=dd;best=i;} }
+    hover.setAttribute('x1', x(best)); hover.setAttribute('x2', x(best)); hover.setAttribute('opacity', 1);
+    const rows = series.map(s=>'<span style="color:var(--'+(s.var||'b1')+')">■</span> '+s.name+': '+fmt(s.values[best]));
+    showTip(ev, series[0].labels[best]+'<br>'+rows.join('<br>'));
+  });
+  rect.addEventListener('mouseleave', ()=>{ hover.setAttribute('opacity',0); hideTip(); });
+}
+
+function niceTicks(maxV, count){
+  const step0 = maxV/count;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const norm = step0/mag;
+  const step = (norm<1.5?1:norm<3?2:norm<7?5:10)*mag;
+  const out=[]; for(let v=0; v<=maxV; v+=step) out.push(v);
+  return out;
+}
+
+/* ---------- 条形图（带置信区间误差线） ---------- */
+function barCI(id, items, opts){
+  const c = $(id); if(!c) return;
+  const W = opts.width||920, H = opts.height||320, m = {l:60, r:30, t:20, b:42};
+  const svg = el('svg', {viewBox:'0 0 '+W+' '+H, width:'100%'}, c);
+  const bw = Math.min(24, (W-m.l-m.r)/items.length * 0.45);
+  const gap = 2;
+  const band = (W-m.l-m.r)/items.length;
+  const maxV = Math.max(...items.map(i=>i.hi)) * 1.15;
+  const y = (v)=> m.t + (H-m.t-m.b)*(1-v/maxV);
+  const ticks = niceTicks(maxV, 5);
+  for(const t of ticks){
+    el('line', {x1:m.l, y1:y(t), x2:W-m.r, y2:y(t), stroke:'var(--grid)','stroke-width':1}, svg);
+    const tx = el('text', {x:m.l-8, y:y(t)+4, 'text-anchor':'end','font-size':11, fill:'var(--muted)'}, svg);
+    tx.textContent = Math.round(t*100)+'%';
+  }
+  items.forEach((it, i)=>{
+    const cx = m.l + band*i + band/2;
+    const h = y(0)-y(it.p);
+    const varName = opts.colors[it.color] || '--b1';
+    const r = 4;
+    // 条形：数据端 4px 圆角，基线端直角
+    const path = `M ${cx-bw/2} ${y(0)} L ${cx-bw/2} ${y(it.p)+r} Q ${cx-bw/2} ${y(it.p)} ${cx-bw/2+r} ${y(it.p)} L ${cx+bw/2-r} ${y(it.p)} Q ${cx+bw/2} ${y(it.p)} ${cx+bw/2} ${y(it.p)+r} L ${cx+bw/2} ${y(0)} Z`;
+    el('path', {d:path, fill:'var('+varName+')', opacity:0.9}, svg);
+    // CI 误差线
+    el('line', {x1:cx, y1:y(it.lo), x2:cx, y2:y(it.hi), stroke:'var(--ink2)','stroke-width':2}, svg);
+    el('line', {x1:cx-5, y1:y(it.lo), x2:cx+5, y2:y(it.lo), stroke:'var(--ink2)','stroke-width':2}, svg);
+    el('line', {x1:cx-5, y1:y(it.hi), x2:cx+5, y2:y(it.hi), stroke:'var(--ink2)','stroke-width':2}, svg);
+    // 值标签（条顶）
+    const tx = el('text', {x:cx, y:y(it.p)-8, 'text-anchor':'middle','font-size':12.5, fill:'var(--ink)','font-weight':650}, svg);
+    tx.textContent = Math.round(it.p*100)+'%';
+    // x 标签
+    const lx = el('text', {x:cx, y:H-14, 'text-anchor':'middle','font-size':12, fill:'var(--ink2)'}, svg);
+    lx.textContent = it.label;
+    const nx = el('text', {x:cx, y:H-2, 'text-anchor':'middle','font-size':11, fill:'var(--muted)'}, svg);
+    nx.textContent = 'n='+it.n;
+    // 提示
+    const hit = el('rect', {x:m.l+band*i, y:m.t, width:band, height:H-m.t-m.b, fill:'transparent'}, svg);
+    hit.addEventListener('mousemove', (ev)=> showTip(ev,
+      '<b>'+it.label+'</b>（n='+it.n+'）<br>增长 '+it.k+' 人 · P='+Math.round(it.p*100)+'%<br>95%CI: '+Math.round(it.lo*100)+'%–'+Math.round(it.hi*100)+'%'));
+    hit.addEventListener('mouseleave', hideTip);
+  });
+}
+
+/* ---------- 分组条形（7月对比） ---------- */
+function barGrouped(id, opts){
+  const c = $(id); if(!c) return;
+  const W=920, H=300, m={l:64, r:30, t:16, b:40};
+  const svg = el('svg', {viewBox:'0 0 '+W+' '+H, width:'100%'}, c);
+  const cats = opts.categories; // [labels]
+  const maxV = Math.max(...opts.series.flatMap(s=>s.values)) * 1.15;
+  const band = (W-m.l-m.r)/cats.length;
+  const bw = Math.min(24, band*0.30);
+  const gap = 2;
+  const y = (v)=> m.t + (H-m.t-m.b)*(1-v/maxV);
+  const ticks = niceTicks(maxV, 5);
+  for(const t of ticks){
+    el('line',{x1:m.l,y1:y(t),x2:W-m.r,y2:y(t),stroke:'var(--grid)','stroke-width':1},svg);
+    const tx=el('text',{x:m.l-8,y:y(t)+4,'text-anchor':'end','font-size':11,fill:'var(--muted)'},svg);
+    tx.textContent = t>=1000? (t/1000)+'万' : fmt(t);
+  }
+  opts.series.forEach((s, si)=>{
+    s.values.forEach((v, i)=>{
+      const cxs = m.l + band*i + band/2 + (si-0.5)*(bw+gap);
+      const h = y(0)-y(v);
+      const path = `M ${cxs-bw/2} ${y(0)} L ${cxs-bw/2} ${y(v)+4} Q ${cxs-bw/2} ${y(v)} ${cxs-bw/2+4} ${y(v)} L ${cxs+bw/2-4} ${y(v)} Q ${cxs+bw/2} ${y(v)} ${cxs+bw/2} ${y(v)+4} L ${cxs+bw/2} ${y(0)} Z`;
+      el('path',{d:path,fill:'var('+(s.var||'b1')+')',opacity:0.92},svg);
+      const tx=el('text',{x:cxs,y:y(v)-6,'text-anchor':'middle','font-size':11.5,fill:'var(--ink2)'},svg);
+      tx.textContent = (v/10000).toFixed(0)+'万';
+    });
+  });
+  cats.forEach((lab,i)=>{
+    const tx=el('text',{x:m.l+band*i+band/2,y:H-14,'text-anchor':'middle','font-size':12,fill:'var(--ink2)'},svg);
+    tx.textContent=lab;
+  });
+}
+
+function showTip(ev, html){
+  tip.innerHTML = html; tip.style.opacity=1;
+  const w=tip.offsetWidth;
+  tip.style.left=Math.min(ev.clientX+12, window.innerWidth-w-8)+'px';
+  tip.style.top=(ev.clientY-10)+'px';
+}
+function hideTip(){ tip.style.opacity=0; }
+
+/* ---------- 渲染 ---------- */
+document.addEventListener('DOMContentLoaded', ()=>{
+  // 1. 七月对比
+  barGrouped('chart-july', {
+    categories:['总消耗(万元)'],
+    series:[
+      {name:'自动化', var:'b1', values:[DATA.jul.automation.cost]},
+      {name:'批量',   var:'b2', values:[DATA.jul.batch.cost]},
+    ]
+  });
+  // 2. 周趋势
+  lineChart('chart-weekly', [
+    {name:'自动化', var:'b1', values:DATA.weekly.map(w=>w.auto), labels:DATA.weekly.map(w=>w.week)},
+    {name:'批量',   var:'b2', values:DATA.weekly.map(w=>w.batch), labels:DATA.weekly.map(w=>w.week)},
+  ], {height:300});
+  lineChart('chart-share', [
+    {name:'自动化占比', var:'b1', values:DATA.weekly.map(w=>w.share), labels:DATA.weekly.map(w=>w.week)},
+  ], {height:220});
+  // 3. 概率
+  barCI('chart-pa', DATA.pa.map(d=>({...d, color:'blue'})), {colors:{blue:'--b1'}});
+  barCI('chart-pb', DATA.pb.groups.map(g=>({label:g.label,n:g.n,k:g.k,p:g.p,lo:g.lo,hi:g.hi,color:g.color})),
+        {colors:{blue:'--b1', gray:'--muted', red:'--bad'}});
+  $('zval').textContent = DATA.pb.z.toFixed(2);
+  $('pval').textContent = DATA.pb.p < 0.001 ? '<0.001' : DATA.pb.p.toFixed(4);
+  $('orval').textContent = DATA.pb.or === Infinity ? '∞' : DATA.pb.or.toFixed(0);
+  // 4. 用户表
+  renderTable(DATA.users);
+});
+
+let sortKey='jul', sortDir=-1;
+function renderTable(users){
+  const rows = users.slice().sort((a,b)=> (a[sortKey]-b[sortKey])*sortDir);
+  const ths = [['name','用户名','l'],['jun','6月总',''],['jul','7月总',''],['julAuto','7月自动化',''],['share','自动化占比',''],['growth','增长',''],['junBatch','7月批量','']];
+  const t = $('users');
+  let h='<tr>'+ths.map(([k,lab,cl])=>'<th class="'+cl+'" data-k="'+k+'">'+lab+(sortKey===k?(sortDir<0?' ▼':' ▲'):'')+'</th>').join('')+'</tr>';
+  rows.forEach(r=>{
+    const g = r.growth;
+    const gCls = g===null?'mut':(g>0?'up':'down');
+    const gTxt = g===null?'—':(g>0?'+':'')+g.toFixed(1)+'%';
+    h+='<tr><td class="l">'+r.name+'</td><td>'+fmt(r.jun)+'</td><td>'+fmt(r.jul)+'</td><td>'+fmt(r.julAuto)+'</td><td>'+(r.share*100).toFixed(1)+'%</td><td class="'+gCls+'">'+gTxt+'</td><td>'+fmt(r.julBatch)+'</td></tr>';
+  });
+  t.innerHTML=h;
+  t.querySelectorAll('th').forEach(th=> th.onclick = ()=>{
+    const k=th.dataset.k;
+    if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=-1;}
+    renderTable(users);
+  });
+}
+$('search').addEventListener('input', (e)=>{
+  const q=e.target.value.trim();
+  renderTable(DATA.users.filter(u=>!q || u.name.includes(q)));
+});
+
+$('themeBtn').onclick = ()=>{
+  const root=document.documentElement;
+  root.dataset.theme = root.dataset.theme==='dark' ? 'light' : 'dark';
+};
+</script>
+</body>
+</html>
