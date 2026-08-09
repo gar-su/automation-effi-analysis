@@ -281,14 +281,14 @@ code { background: var(--surface); border: 1px solid var(--grid); border-radius:
   <p class="sec-note">点击每条结论可跳转到对应的具体分析。</p>
   <div class="cc-grid">
     <div class="cc-item key">
-      <div class="cc-title"><span class="cc-num">1</span><a href="#view2">加大自动化投入与<b>总消耗</b>增长强相关</a><span class="cc-badge">★ 重点</span></div>
+      <div class="cc-title"><span class="cc-num">1</span><a href="#view1">加大自动化投入与<b>总消耗</b>增长强相关</a><span class="cc-badge">★ 重点</span></div>
       <div class="cc-desc">增加自动化投入的用户，<b>总消耗</b>增长概率 <b>66.7%</b>（vs 减少组 11.1%，p=0.0019，OR=15）。作为参照，全量用户总消耗整体增长 <b>9.95%</b>。</div>
-      <a class="cc-link" href="#view2">查看概率分析 · 视角二 →</a>
+      <a class="cc-link" href="#view1">查看概率分析 · 视角一 →</a>
     </div>
     <div class="cc-item key">
-      <div class="cc-title"><span class="cc-num">2</span><a href="#view1">占比水平不预示增长</a><span class="cc-badge">★ 重点</span></div>
-      <div class="cc-desc">按自动化占比分档的 P(增长) 无显著差异（趋势检验 p=0.69），占比高低本身不预示增长。</div>
-      <a class="cc-link" href="#view1">查看概率分析 · 视角一 →</a>
+      <div class="cc-title"><span class="cc-num">2</span><a href="#view2">占比水平不预示增长</a><span class="cc-badge">★ 重点</span></div>
+      <div class="cc-desc">按自动化占比分档的 P(总消耗增长) 无显著差异（趋势检验 p=0.69），占比高低本身不预示增长。</div>
+      <a class="cc-link" href="#view2">查看概率分析 · 视角二 →</a>
     </div>
     <div class="cc-item key">
       <div class="cc-title"><span class="cc-num">3</span><a href="#sec-prob">因果方向需谨慎</a><span class="cc-badge">★ 重点</span></div>
@@ -315,11 +315,11 @@ code { background: var(--surface); border: 1px solid var(--grid); border-radius:
 
 <section class="card" id="sec-prob">
   <h2>1 · 增长概率分析（6→7 月总消耗是否增长）</h2>
-  <p class="sec-note">视角一按「自动化占比水平」分档——无显著差异；视角二按「自动化消耗增减」分组——差异显著。</p>
-  <h3 id="view1" style="font-size:15px;margin:6px 0 12px">视角一 · P(增长) 按 7 月自动化占比</h3>
-  <div id="chart-pa" class="chart"></div>
-  <h3 id="view2" style="font-size:15px;margin:26px 0 12px">视角二 · P(增长) 按 6→7 月自动化消耗变化</h3>
+  <p class="sec-note">视角一按「自动化消耗增减」分组——差异显著；视角二按「自动化占比水平」分档——无显著差异。</p>
+  <h3 id="view1" style="font-size:15px;margin:6px 0 12px">视角一 · P(总消耗增长) 按 6→7 月自动化消耗变化</h3>
   <div id="chart-pb" class="chart"></div>
+  <h3 id="view2" style="font-size:15px;margin:26px 0 12px">视角二 · P(总消耗增长) 按 7 月自动化占比</h3>
+  <div id="chart-pa" class="chart"></div>
   <p class="sec-note" style="margin-top:10px">
     <span class="highlight">关键结论</span>：增加自动化投入的用户 <b>66.7%</b> 概率<b>总消耗</b>增长（vs 减少组仅 <b>11.1%</b>）；两比例 z 检验 z=<span id="zval"></span>, p=<span id="pval"></span>（显著），增长胜算 <b id="orval"></b> 倍。作为参照，全量用户整体<b>总消耗</b>增长约 <b>9.95%</b>。即使其中 64% 的用户削减了批量，总消耗仍以 2/3 概率增长。
   </p>
