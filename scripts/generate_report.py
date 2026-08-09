@@ -258,8 +258,9 @@ td { font-variant-numeric: tabular-nums; }
 .cc-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--b1); text-decoration: none; font-weight: 600; }
 .cc-link:hover { text-decoration: underline; }
 .cc-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--b1); color: var(--surface); font-size: 12px; font-weight: 700; margin-right: 8px; vertical-align: 1px; }
-.cc-item.key { border-color: var(--b1); background: color-mix(in srgb, var(--b1) 7%, var(--page)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--b1) 30%, transparent); }
-.cc-badge { display: inline-block; font-size: 11px; font-weight: 700; color: var(--surface); background: var(--b1); border-radius: 20px; padding: 1px 9px; margin-left: 8px; vertical-align: 2px; letter-spacing: .05em; }
+.cc-item.key { border: 2px solid var(--b1); background: linear-gradient(135deg, color-mix(in srgb, var(--b1) 14%, var(--page)), color-mix(in srgb, var(--b1) 4%, var(--page))); box-shadow: 0 4px 16px color-mix(in srgb, var(--b1) 18%, transparent); position: relative; padding-left: 24px; }
+.cc-item.key::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: linear-gradient(180deg, var(--b1), color-mix(in srgb, var(--b1) 55%, #0d366b)); border-radius: 6px 0 0 6px; }
+.cc-badge { display: inline-block; font-size: 12.5px; font-weight: 800; color: var(--surface); background: linear-gradient(135deg, var(--b1), color-mix(in srgb, var(--b1) 50%, #0d366b)); border-radius: 22px; padding: 2px 13px; margin-left: 8px; vertical-align: 2px; letter-spacing: .06em; box-shadow: 0 2px 7px color-mix(in srgb, var(--b1) 45%, transparent); }
 .highlight { background: color-mix(in srgb, var(--b1) 10%, transparent); border-radius: 4px; padding: 1px 5px; }
 code { background: var(--surface); border: 1px solid var(--grid); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
 .tooltip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); font-size: 12px; border-radius: 6px; padding: 7px 10px; opacity: 0; transition: opacity .08s; z-index: 99; line-height: 1.6; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
@@ -280,17 +281,17 @@ code { background: var(--surface); border: 1px solid var(--grid); border-radius:
   <p class="sec-note">点击每条结论可跳转到对应的具体分析。</p>
   <div class="cc-grid">
     <div class="cc-item key">
-      <div class="cc-title"><span class="cc-num">1</span><a href="#view2">加大自动化投入与增长强相关</a><span class="cc-badge">重点</span></div>
-      <div class="cc-desc">增加组 P(增长)=66.7% vs 减少组 11.1%，差异显著（p=0.0019，OR=15）——增长概率分析的核心发现。</div>
+      <div class="cc-title"><span class="cc-num">1</span><a href="#view2">加大自动化投入与<b>总消耗</b>增长强相关</a><span class="cc-badge">★ 重点</span></div>
+      <div class="cc-desc">增加自动化投入的用户，<b>总消耗</b>增长概率 <b>66.7%</b>（vs 减少组 11.1%，p=0.0019，OR=15）。作为参照，全量用户总消耗整体增长 <b>9.95%</b>。</div>
       <a class="cc-link" href="#view2">查看概率分析 · 视角二 →</a>
     </div>
     <div class="cc-item key">
-      <div class="cc-title"><span class="cc-num">2</span><a href="#view1">占比水平不预示增长</a><span class="cc-badge">重点</span></div>
+      <div class="cc-title"><span class="cc-num">2</span><a href="#view1">占比水平不预示增长</a><span class="cc-badge">★ 重点</span></div>
       <div class="cc-desc">按自动化占比分档的 P(增长) 无显著差异（趋势检验 p=0.69），占比高低本身不预示增长。</div>
       <a class="cc-link" href="#view1">查看概率分析 · 视角一 →</a>
     </div>
     <div class="cc-item key">
-      <div class="cc-title"><span class="cc-num">3</span><a href="#sec-prob">因果方向需谨慎</a><span class="cc-badge">重点</span></div>
+      <div class="cc-title"><span class="cc-num">3</span><a href="#sec-prob">因果方向需谨慎</a><span class="cc-badge">★ 重点</span></div>
       <div class="cc-desc">存在「效果好才加大投入」的反向可能，建议抓取 8 月数据验证滞后效应。</div>
       <a class="cc-link" href="#sec-prob">查看概率分析 →</a>
     </div>
@@ -320,7 +321,7 @@ code { background: var(--surface); border: 1px solid var(--grid); border-radius:
   <h3 id="view2" style="font-size:15px;margin:26px 0 12px">视角二 · P(增长) 按 6→7 月自动化消耗变化</h3>
   <div id="chart-pb" class="chart"></div>
   <p class="sec-note" style="margin-top:10px">
-    <span class="highlight">关键结论</span>：增加自动化的用户 <b>66.7%</b> 概率增长，减少自动化的仅 <b>11.1%</b>；两比例 z 检验 z=<span id="zval"></span>, p=<span id="pval"></span>（显著），增长胜算 <b id="orval"></b> 倍。即使其中 64% 的用户削减了批量，总消耗仍以 2/3 概率增长。
+    <span class="highlight">关键结论</span>：增加自动化投入的用户 <b>66.7%</b> 概率<b>总消耗</b>增长（vs 减少组仅 <b>11.1%</b>）；两比例 z 检验 z=<span id="zval"></span>, p=<span id="pval"></span>（显著），增长胜算 <b id="orval"></b> 倍。作为参照，全量用户整体<b>总消耗</b>增长约 <b>9.95%</b>。即使其中 64% 的用户削减了批量，总消耗仍以 2/3 概率增长。
   </p>
 </section>
 
